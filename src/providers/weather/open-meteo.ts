@@ -23,8 +23,13 @@ export class OpenMeteo implements WeatherProvider {
     return this.o.place;
   }
 
+  /** Today where the place is, by the hub's clock (not the machine's). */
+  today(): string {
+    return localDate(this.o.timezone, this.now());
+  }
+
   async days(from: string, to: string): Promise<WeatherDay[]> {
-    const today = localDate(this.o.timezone, this.now());
+    const today = this.today();
     const recent = addDays(today, -90);
     const parts: [string, string, string][] = [];
     if (from < recent) parts.push([ARCHIVE, from, to < recent ? to : addDays(recent, -1)]);
@@ -61,7 +66,7 @@ export const openMeteoProvider = defineProvider({
   hosts: () => ["api.open-meteo.com", "archive-api.open-meteo.com"],
   create: ({ config, fetch, timezone, platform }) => new OpenMeteo({ place: config.place, latitude: config.latitude, longitude: config.longitude, timezone }, fetch, () => platform.now()),
   test: async (w) => {
-    const today = localDate("UTC", new Date());
+    const today = (w as OpenMeteo).today();
     if (!(await (w as OpenMeteo).days(today, today)).length) throw new Error("Open-Meteo returned no data");
   },
 });
