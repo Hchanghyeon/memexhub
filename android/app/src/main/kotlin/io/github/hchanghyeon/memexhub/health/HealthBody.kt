@@ -36,7 +36,33 @@ data class SleepNight(
     val awakeMin: Double = 0.0,
 )
 
-data class Workout(val name: String, val start: Instant, val end: Instant, val kcal: Double? = null)
+/** [titled]: the app that wrote it gave it a name (a running app's "Morning run"), not only a type. */
+data class Workout(val name: String, val start: Instant, val end: Instant, val kcal: Double? = null, val titled: Boolean = false)
+
+/**
+ * The same run is often written by two apps (Samsung Health and a running app). Sessions that
+ * overlap for at least half of the shorter one count as one; the named one wins, then the one
+ * with calories, then the longer one.
+ */
+object Workouts {
+    fun distinct(list: List<Workout>): List<Workout> {
+        val ranked = list.sortedWith(
+            compareByDescending<Workout> { it.titled }
+                .thenByDescending { it.kcal != null }
+                .thenByDescending { Duration.between(it.start, it.end) },
+        )
+        val kept = mutableListOf<Workout>()
+        for (w in ranked) if (kept.none { same(it, w) }) kept += w
+        return kept.sortedBy { it.start }
+    }
+
+    private fun same(a: Workout, b: Workout): Boolean {
+        val overlap = Duration.between(maxOf(a.start, b.start), minOf(a.end, b.end))
+        if (overlap.isNegative || overlap.isZero) return false
+        val shorter = minOf(Duration.between(a.start, a.end), Duration.between(b.start, b.end))
+        return overlap.multipliedBy(2) >= shorter
+    }
+}
 
 /**
  * Turns Health Connect data into the body `/ingest/health` already takes from the Health Auto
@@ -60,7 +86,7 @@ object HealthBody {
             if (sleep.isNotEmpty()) add(sleepMetric(sleep, zone))
         }
         if (metrics.isEmpty() && workouts.isEmpty()) return null
-        val ws = workouts.sortedBy { it.start }.joinToString(",") { w ->
+        val ws = Workouts.distinct(workouts).joinToString(",") { w ->
             val min = Duration.between(w.start, w.end).seconds / 60.0
             val kcal = w.kcal?.let { ""","activeEnergyBurned":{"qty":${n(it)},"units":"kcal"}""" }.orEmpty()
             """{"name":${str(w.name)},"start":${str(time(w.start, zone))},"end":${str(time(w.end, zone))},"duration":${n(min)}$kcal}"""

@@ -6,6 +6,7 @@ import io.github.hchanghyeon.memexhub.health.HealthWindow
 import io.github.hchanghyeon.memexhub.health.SleepNight
 import io.github.hchanghyeon.memexhub.health.Workout
 import io.github.hchanghyeon.memexhub.health.WorkoutNames
+import io.github.hchanghyeon.memexhub.health.Workouts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,6 +68,34 @@ class HealthBodyTest {
         assertTrue(json.contains("""{"name":"걷기","start":"2026-10-19T06:00:00+09:00","end":"2026-10-19T06:20:00+09:00","duration":20}"""))
         assertTrue(json.contains("""{"name":"러닝 \"아침\"","start":"2026-10-19T07:00:00+09:00","end":"2026-10-19T07:32:00+09:00","duration":32,"activeEnergyBurned":{"qty":280.4,"units":"kcal"}}"""))
         assertTrue(json.indexOf("걷기") < json.indexOf("러닝"))
+    }
+
+    @Test
+    fun theSameRunFromTwoAppsIsSentOnce() {
+        val samsung = Workout("달리기", at(2026, 12, 3, 7, 0), at(2026, 12, 3, 7, 20), kcal = 190.0)
+        val runApp = Workout("목요일 아침 러닝", at(2026, 12, 3, 7, 1), at(2026, 12, 3, 7, 19), kcal = 182.0, titled = true)
+        val walk = Workout("걷기", at(2026, 12, 3, 18, 0), at(2026, 12, 3, 18, 30))
+        assertEquals(listOf(runApp, walk), Workouts.distinct(listOf(samsung, walk, runApp)))
+        val json = HealthBody.json(emptyList(), emptyList(), listOf(samsung, runApp), seoul)!!
+        assertTrue(json.contains("목요일 아침 러닝"))
+        assertTrue(!json.contains("\"달리기\""))
+    }
+
+    @Test
+    fun withNoNamesTheOneWithCaloriesThenTheLongerWins() {
+        val a = Workout("달리기", at(2026, 12, 3, 7, 0), at(2026, 12, 3, 7, 20))
+        val b = Workout("달리기", at(2026, 12, 3, 7, 0), at(2026, 12, 3, 7, 18), kcal = 180.0)
+        assertEquals(listOf(b), Workouts.distinct(listOf(a, b)))
+        val c = Workout("달리기", at(2026, 12, 3, 7, 0), at(2026, 12, 3, 7, 30))
+        assertEquals(listOf(c), Workouts.distinct(listOf(a, c)))
+    }
+
+    @Test
+    fun backToBackOrBarelyTouchingSessionsStaySeparate() {
+        val run = Workout("달리기", at(2026, 12, 3, 7, 0), at(2026, 12, 3, 7, 30))
+        val cooldown = Workout("걷기", at(2026, 12, 3, 7, 28), at(2026, 12, 3, 7, 45))
+        val next = Workout("근력 운동", at(2026, 12, 3, 7, 45), at(2026, 12, 3, 8, 15))
+        assertEquals(3, Workouts.distinct(listOf(run, cooldown, next)).size)
     }
 
     @Test

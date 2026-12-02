@@ -115,7 +115,7 @@ class HealthConnect(private val context: Context) {
                         client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), TimeRangeFilter.between(s.startTime, s.endTime)))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
                     }.getOrNull()
                 } else null
-                Workout(WorkoutNames.of(s.exerciseType, s.title, korean), s.startTime, s.endTime, burned)
+                Workout(WorkoutNames.of(s.exerciseType, s.title, korean), s.startTime, s.endTime, burned, titled = !s.title.isNullOrBlank())
             }
     }
 
