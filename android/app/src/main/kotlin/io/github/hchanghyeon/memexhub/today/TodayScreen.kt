@@ -180,7 +180,7 @@ private fun RecordsCard(s: TodayState) {
         CardLabel(stringResource(R.string.today_records))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MxSpace.s)) {
             s.records.forEach { r ->
-                val name = stringResource(when (r.record) { Record.Sms -> R.string.feature_sms; Record.Pay -> R.string.feature_pay; Record.Location -> R.string.feature_location })
+                val name = stringResource(when (r.record) { Record.Sms -> R.string.feature_sms; Record.Pay -> R.string.feature_pay; Record.Location -> R.string.feature_location; Record.Health -> R.string.feature_health })
                 val last = r.last
                 val (health, sub) = when {
                     !r.on -> Health.Off to stringResource(R.string.record_off)

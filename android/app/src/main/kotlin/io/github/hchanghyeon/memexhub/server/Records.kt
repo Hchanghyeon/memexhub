@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** A kind of record the phone sends. The key names its switch and its last delivery. */
-enum class Record(val key: String) { Sms("sms"), Pay("pay"), Location("location") }
+enum class Record(val key: String) { Sms("sms"), Pay("pay"), Location("location"), Health("health") }
 
 /** How finely location is recorded. Auto follows the phone: fine while moving, sparse while still. */
 enum class LocationMode(val key: String) { Saver("saver"), Auto("auto"), Detailed("detailed") }

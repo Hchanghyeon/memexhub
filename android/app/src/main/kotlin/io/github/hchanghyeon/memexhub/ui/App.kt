@@ -80,6 +80,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.hchanghyeon.memexhub.R
+import io.github.hchanghyeon.memexhub.health.HealthRoute
+import io.github.hchanghyeon.memexhub.health.HealthViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.hchanghyeon.memexhub.server.Record
 import io.github.hchanghyeon.memexhub.ui.theme.MemexhubTheme
 
@@ -88,7 +91,7 @@ enum class Feature(@StringRes val title: Int, @StringRes val body: Int, val icon
     Sms(R.string.feature_sms, R.string.feature_sms_body, Icons.Filled.Email, Record.Sms),
     Pay(R.string.feature_pay, R.string.feature_pay_body, Icons.Filled.Notifications, Record.Pay),
     Location(R.string.feature_location, R.string.feature_location_body, Icons.Filled.LocationOn, Record.Location),
-    Health(R.string.feature_health, R.string.feature_health_body, Icons.Filled.Favorite),
+    Health(R.string.feature_health, R.string.feature_health_body, Icons.Filled.Favorite, Record.Health),
     Account(R.string.account_title, R.string.account_body, Icons.Filled.Lock),
 }
 
@@ -109,6 +112,12 @@ fun App(vm: AppViewModel = viewModel()) {
             LaunchedEffect(on[Record.Location]) { if (on[Record.Location] == true) vm.ensureLocation() }
             AskForNotifications()
             LaunchedEffect(Unit) { vm.scheduleNotices() }
+            // Without Health Connect's background permission, opening the app is when health is read.
+            val healthVm: HealthViewModel = viewModel()
+            LifecycleResumeEffect(Unit) {
+                healthVm.syncNow(HealthViewModel.OPEN_GAP_MS)
+                onPauseOrDispose {}
+            }
             val notesVm: NotesViewModel = viewModel()
             val context = LocalContext.current
             var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -221,6 +230,7 @@ private fun FeatureScreen(feature: Feature, vm: AppViewModel, modifier: Modifier
             AlwaysLocation()
             KeepAwake()
         }
+        Record.Health -> HealthRoute(modifier)
         null -> if (feature == Feature.Account) AccountRoute(serverUrlOf(vm), onSignIn = onSignIn, modifier = modifier) else SoonDetail(feature, modifier)
     }
 }
