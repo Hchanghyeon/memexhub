@@ -23,6 +23,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.hchanghyeon.memexhub.MainActivity
 import io.github.hchanghyeon.memexhub.R
+import io.github.hchanghyeon.memexhub.health.Availability
+import io.github.hchanghyeon.memexhub.health.HealthConnect
 import io.github.hchanghyeon.memexhub.payments.PaymentListener
 import io.github.hchanghyeon.memexhub.server.IngestClient
 import io.github.hchanghyeon.memexhub.server.Record
@@ -52,11 +54,12 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val on = Record.entries.associateWith { records.isEnabled(it) }
         val now = mutableListOf<Notice>()
 
-        val names = mapOf(Record.Sms to R.string.feature_sms, Record.Pay to R.string.feature_pay, Record.Location to R.string.feature_location)
+        val names = mapOf(Record.Sms to R.string.feature_sms, Record.Pay to R.string.feature_pay, Record.Location to R.string.feature_location, Record.Health to R.string.feature_health)
         val allowed = mapOf(
             Record.Sms to PaymentListener.allowed(ctx),
             Record.Pay to PaymentListener.allowed(ctx),
             Record.Location to (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED),
+            Record.Health to healthAllowed(ctx),
         )
         for (r in Record.entries) {
             if (on[r] == true && allowed[r] == false) {
@@ -78,8 +81,8 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun fromStatus(ctx: Context, url: String, s: JSONObject, on: Map<Record, Boolean>): List<Notice> {
         val out = mutableListOf<Notice>()
         // Only sources this phone sends: the server may also know others (a watch, a shortcut).
-        val mine = mapOf("location" to Record.Location, "ledger" to Record.Sms)
-        val names = mapOf("location" to R.string.feature_location, "ledger" to R.string.feature_sms)
+        val mine = mapOf("location" to Record.Location, "ledger" to Record.Sms, "health" to Record.Health)
+        val names = mapOf("location" to R.string.feature_location, "ledger" to R.string.feature_sms, "health" to R.string.feature_health)
         s.optJSONArray("stale")?.let { list ->
             for (i in 0 until list.length()) {
                 val o = list.getJSONObject(i)
@@ -103,6 +106,12 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         return out
     }
+
+    /** Any Health Connect read still granted (none when Health Connect is gone). */
+    private suspend fun healthAllowed(ctx: Context): Boolean = runCatching {
+        val hc = HealthConnect(ctx)
+        hc.availability == Availability.Ready && hc.granted().any { it in HealthConnect.READS.values }
+    }.getOrDefault(false)
 
     private suspend fun show(ctx: Context, now: List<Notice>) {
         val shown = ctx.notices.data.first()[shownKey] ?: emptySet()

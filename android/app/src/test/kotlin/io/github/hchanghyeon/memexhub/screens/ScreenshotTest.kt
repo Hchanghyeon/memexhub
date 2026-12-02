@@ -59,6 +59,7 @@ class ScreenshotTest {
             RecordState(Record.Sms, true, Delivery(now - 3 * 60_000, 200)),
             RecordState(Record.Pay, false, null),
             RecordState(Record.Location, true, Delivery(now - 60_000, 200)),
+            RecordState(Record.Health, true, Delivery(now - 40 * 60_000, 200)),
         ),
     )
 
@@ -120,6 +121,35 @@ class ScreenshotTest {
             }
         }
     }
+
+    // Health: sending with everything allowed, and a first run held to 30 days.
+    private val healthOk = io.github.hchanghyeon.memexhub.health.HealthUi(
+        on = true, reads = 8,
+        background = io.github.hchanghyeon.memexhub.health.Extra.On,
+        history = io.github.hchanghyeon.memexhub.health.Extra.On,
+        progress = io.github.hchanghyeon.memexhub.health.HealthProgress(sentAt = now - 40 * 60_000, lastDays = 2, totalDays = 46),
+        last = Delivery(now - 40 * 60_000, 200),
+        outcome = io.github.hchanghyeon.memexhub.health.HealthSync.Outcome.Sent,
+    )
+    private val health30 = healthOk.copy(
+        reads = 6,
+        background = io.github.hchanghyeon.memexhub.health.Extra.Unsupported,
+        history = io.github.hchanghyeon.memexhub.health.Extra.Off,
+        progress = io.github.hchanghyeon.memexhub.health.HealthProgress(
+            sentAt = now - 5 * 60_000, lastDays = 31, totalDays = 31,
+            missedFrom = LocalDate.of(2026, 10, 18), missedTo = LocalDate.of(2026, 11, 1),
+        ),
+    )
+    private fun healthShot(name: String, q: String, ui: io.github.hchanghyeon.memexhub.health.HealthUi) = shot(name, q) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Mx.colors.page) { io.github.hchanghyeon.memexhub.health.HealthPanel(ui) }
+    }
+    @Test fun healthCover() = healthShot("health-cover", COVER, healthOk)
+    @Test fun healthCoverDark() = healthShot("health-cover-dark", COVER_DARK, healthOk)
+    @Test fun healthOpen() = healthShot("health-open", OPEN, healthOk)
+    @Test fun healthOpenDark() = healthShot("health-open-dark", OPEN_DARK, health30)
+    @Test fun health30Days() = healthShot("health-30-days", COVER, health30)
+    @Test fun healthOff() = healthShot("health-off", COVER, io.github.hchanghyeon.memexhub.health.HealthUi())
+    @Test fun healthMissing() = healthShot("health-missing", COVER, io.github.hchanghyeon.memexhub.health.HealthUi(availability = io.github.hchanghyeon.memexhub.health.Availability.Missing))
 
     @Test fun note() = shot("note-cover", COVER) {
         val page = WikiText.page(
