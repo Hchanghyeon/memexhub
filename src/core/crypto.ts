@@ -13,9 +13,8 @@ export function b64(bytes: Uint8Array): string {
 }
 
 export function b64url(bytes: Uint8Array): string {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  // In chunks (b64): one += per byte costs about 32 bytes of heap each, which ran the server out of memory on a 9 MB backup.
+  return b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 export function fromB64url(s: string): Uint8Array<ArrayBuffer> {
